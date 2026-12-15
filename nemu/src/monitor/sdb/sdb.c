@@ -17,6 +17,7 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <memory/vaddr.h>
 #include "sdb.h"
 
 static int is_batch_mode = false;
@@ -82,6 +83,65 @@ static int cmd_info(char* args) {
   return 0;
 }
 
+static int cmd_x(char* args) {
+  if (!args) return 0;
+  while (*args == ' ' || *args == '\t') args++;
+  if (*args == '\0') return 0;
+  char* tok1 = strtok(args, " \t");
+  if (!tok1) return 0;
+  char* rest = tok1 + strlen(tok1) + 1;
+  while (*rest == ' ' || *rest == '\t') rest++;
+  if (*rest == '\0') return 0;
+  bool success = true;
+  word_t wordCount = expr(tok1, &success);
+  if (!success) return 0;
+  word_t addr = expr(rest, &success);
+  if (!success) return 0;
+  for (int i = 0; i < wordCount; i++) {
+    word_t ret = vaddr_read(addr, 4);
+    if (i == 0) printf("Address\t\tData\n");
+    printf("0x%08x\t0x%08x\n", addr, ret);
+    addr += 4;
+  }
+  return 0;
+}
+
+static int cmd_p(char* args) {
+  if (args == NULL) {
+    printf("No valid expression.\n");
+    return 0;
+  }
+  while (*args == ' ' || *args == '\t') args++;
+  
+  bool success = true;
+  word_t ret = expr(args, &success);
+  if (success == false) {
+    printf("No valid expression.\n");
+    return 0;
+  }
+  printf("%u\n", ret);
+  return 0;
+}
+
+static int cmd_si(char* args) {
+  if (args != NULL) {
+    while (*args == ' ' || *args == '\t') args++;
+  }
+  if (args == NULL || *args == '\0') {
+    cpu_exec(1);
+  }
+  else {
+    char *endptr;
+    long stepCount = strtol(args, &endptr, 10);
+    if (endptr == args || *endptr != '\0' || stepCount <= 0) {
+        printf("Invalid steps.\n");
+        return 0;
+    }
+    cpu_exec(stepCount);
+  }
+  return 0;
+}
+
 static int cmd_help(char *args);
 
 static struct {
@@ -94,7 +154,10 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
   { "w", "Set watchpoints", cmd_w},
   { "d", "Delete a watchpoint", cmd_d},
-  { "info", "Show the detailed list of breakpoints", cmd_info}
+  { "info", "Show the detailed list of breakpoints", cmd_info},
+  { "x", "Scan continuous memory", cmd_x},
+  { "p", "Evaluate the expression", cmd_p},
+  { "si", "Execute by step", cmd_si}
   /* TODO: Add more commands */
 
 };

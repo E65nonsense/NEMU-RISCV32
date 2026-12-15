@@ -127,7 +127,7 @@ static bool make_token(char *e) {
             strncpy(tokens[nr_token].str, substr_start, substr_len); 
             tokens[nr_token].str[substr_len] = '\0';
             tokens[nr_token].type = rules[i].token_type; 
-            tokens[nr_token].value = (int)strtol(tokens[nr_token].str, NULL, 10);
+            // tokens[nr_token].value = (int)strtol(tokens[nr_token].str, NULL, 10);
             nr_token++;
             break;
 
@@ -188,17 +188,18 @@ word_t parse_factor(int* pos, bool* done) {
 
   if (t->type == '(') {
     (*pos)++;
-    word_t v = parse_expr(pos, done);
-    if ((*pos) >= nr_token || tokens[nr_token].type != ')') {
+    word_t v = parse_and(pos, done);
+    if ((*pos) >= nr_token || tokens[*pos].type != ')') {
       (*done) = false;
       return 0;
     }
+    (*pos)++;
     return v;
   }
 
   if (t->type == '-') {
     (*pos)++;
-    return (word_t)(-(sword_t)parse_factor(pos, done));
+    return (word_t)(-parse_factor(pos, done));
   }
 
   if (t->type == '*') {
@@ -207,7 +208,6 @@ word_t parse_factor(int* pos, bool* done) {
     v = vaddr_read(v, 4);
     return v;
   }
-
   return 0;
 }
 
@@ -225,7 +225,7 @@ word_t parse_term(int* pos, bool* done) {
         (*done) = false;
         return 0;
       }
-      v = (word_t)((sword_t)v / (sword_t)latter_val);
+      v = (word_t)(v / latter_val);
     }
   }
   return v;
@@ -238,10 +238,10 @@ word_t parse_expr(int* pos, bool* done) {
     (*pos)++;
     word_t latter_val = parse_term(pos, done);
     if (op == '+') {
-      v = (word_t)((sword_t)v + (sword_t)latter_val);
+      v = (word_t)(v + latter_val);
     }
     else {
-      v = (word_t)((sword_t)v - (sword_t)latter_val);
+      v = (word_t)(v - latter_val);
     }
   }
   return v;
@@ -252,23 +252,23 @@ word_t parse_eq(int* pos, bool* done) {
   while (*done == true && (*pos) < nr_token && (tokens[*pos].type == TK_EQ || tokens[*pos].type == TK_NEQ)) {
     int op = tokens[*pos].type;
     (*pos)++;
-    word_t latter_val = parse_term(pos, done);
+    word_t latter_val = parse_expr(pos, done);
     if (op == TK_EQ) {
-      v = (word_t)((sword_t)v == (sword_t)latter_val);
+      v = (word_t)(v == latter_val);
     }
     else {
-      v = (word_t)((sword_t)v != (sword_t)latter_val);
+      v = (word_t)(v != latter_val);
     }
   }
   return v;
 }
 
 word_t parse_and(int* pos, bool* done) {
-  word_t v = parse_expr(pos, done);
+  word_t v = parse_eq(pos, done);
   while (*done == true && (*pos) < nr_token && (tokens[*pos].type == TK_AND)) {
     (*pos)++;
-    word_t latter_val = parse_term(pos, done);
-    v = (word_t)((sword_t)v && (sword_t)latter_val);
+    word_t latter_val = parse_eq(pos, done);
+    v = (word_t)(v && latter_val);
   }
   return v;
 }
@@ -280,12 +280,13 @@ word_t expr(char *e, bool *success) {
     return 0;
   }
 
-  int pos;
+  int pos = 0;
   *success = true;
   word_t v = parse_and(&pos, success);
   if (*success == false || pos != nr_token) {
     *success = false;
   }
+  // printf("parsed value: %d\n", v);
   /* TODO: Insert codes to evaluate the expression. */
   // TODO();
   return (*success == true)? v: 0;
