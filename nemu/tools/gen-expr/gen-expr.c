@@ -27,12 +27,49 @@ static char *code_format =
 "#include <stdio.h>\n"
 "int main() { "
 "  unsigned result = %s; "
-"  printf(\"%%u\", result); "
+"  printf(\"%%d\", result); "
 "  return 0; "
 "}";
 
-static void gen_rand_expr() {
-  buf[0] = '\0';
+static char* p;
+static char* operations[] = {"==", "!=", "<=", ">=", "+", "-", "*", "/", ">", "<"};
+static int operations_num = (int)(sizeof(operations) / sizeof(char*));
+
+static void gen_rand_expr(int depth) {
+  // sprintf(buf, "%d", rand()%100);
+  int type = rand() % 3;
+  int op = rand() % operations_num;
+  if (depth == 0) {
+    if (rand() % 2 == 1) {
+      p += sprintf(p, "%s", "(-");
+      p += sprintf(p, "%d", rand()%100);
+      p += sprintf(p, "%c", ')');
+    }
+    else p += sprintf(p, "%d", rand()%100);
+    return;
+  }
+  switch (type) {
+    case 0:
+      if (rand() % 2 == 1) {
+        p += sprintf(p, "%s", "(-");
+        p += sprintf(p, "%d", rand()%100);
+        p += sprintf(p, "%c", ')');
+      }
+      else p += sprintf(p, "%d", rand()%100);
+      break;
+    case 1:
+      p += sprintf(p, "%c", '(');
+      gen_rand_expr(depth - 1);
+      p += sprintf(p, "%c", ')');
+      break;
+    case 2:
+      gen_rand_expr(depth - 1);
+      p += sprintf(p, "%s", operations[op]);
+      gen_rand_expr(depth - 1);
+      break;
+    default:
+      break;
+  }
 }
 
 int main(int argc, char *argv[]) {
@@ -44,8 +81,11 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
-    gen_rand_expr();
+    p = buf;
 
+    gen_rand_expr(5);
+
+    p += sprintf(p, "%c", '\0');
     sprintf(code_buf, code_format, buf);
 
     FILE *fp = fopen("/tmp/.code.c", "w");
@@ -61,9 +101,10 @@ int main(int argc, char *argv[]) {
 
     int result;
     ret = fscanf(fp, "%d", &result);
+    // printf("ret = %d\n", ret);
     pclose(fp);
-
-    printf("%u %s\n", result, buf);
+    if (ret != 1) continue;
+    printf("%d %s\n", result, buf);
   }
   return 0;
 }

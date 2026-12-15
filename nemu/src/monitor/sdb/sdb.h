@@ -19,5 +19,9 @@
 #include <common.h>
 
 word_t expr(char *e, bool *success);
+bool new_wp(char* expr);
+bool free_wp(int no);
+bool check_watchpoints();
+void show_info_watchpoints();
 
 #endif

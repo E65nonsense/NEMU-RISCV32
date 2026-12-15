@@ -49,7 +49,37 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT;
   return -1;
+}
+
+static int cmd_w(char* args) {
+  // printf("[debug] args=[%s] len=%d\n", args ? args : "(null)", args ? (int)strlen(args) : -1);
+  if (args == NULL) {
+    printf("Miss argument: expression.\n");
+    return 0;
+  }
+  while (*args == ' ') args++;
+  new_wp(args);
+  return 0;
+}
+
+static int cmd_d(char* args) {
+  while (*args == ' ') args++;
+  int target = strtol(args, NULL, 10);
+  free_wp(target);
+  return 0;
+}
+
+static int cmd_info(char* args) {
+  while (*args == ' ') args++;
+  if (*args == 'w') {
+    show_info_watchpoints();
+  }
+  else if (*args == 'r') {
+    isa_reg_display();
+  }
+  return 0;
 }
 
 static int cmd_help(char *args);
@@ -62,7 +92,9 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
-
+  { "w", "Set watchpoints", cmd_w},
+  { "d", "Delete a watchpoint", cmd_d},
+  { "info", "Show the detailed list of breakpoints", cmd_info}
   /* TODO: Add more commands */
 
 };
